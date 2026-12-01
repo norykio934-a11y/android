@@ -23,14 +23,14 @@ func _ready() -> void:
 			if st:
 				streams[k] = st
 
-	for i in range(12):
+	for i in range(10):
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = "Master"
 		add_child(p)
 		pool.append(p)
 
 	ambient_player = AudioStreamPlayer.new()
-	ambient_player.volume_db = -14.0
+	ambient_player.volume_db = -16.0
 	add_child(ambient_player)
 	if streams.has("ambient"):
 		var amb = streams["ambient"]
@@ -69,4 +69,4 @@ func set_engine_running(active: bool, speed_ratio: float = 0.0, is_gt: bool = fa
 		engine_player.play()
 	var base: float = 1.18 if is_gt else (1.42 if is_raksha else 0.92)
 	engine_player.pitch_scale = base + clampf(speed_ratio, 0.0, 1.3) * 0.95
-	engine_player.volume_db = lerpf(-12.0, -3.0, clampf(speed_ratio, 0.0, 1.0))
+	engine_player.volume_db = lerpf(-13.0, -3.5, clampf(speed_ratio, 0.0, 1.0))

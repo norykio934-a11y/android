@@ -1,20 +1,21 @@
 ; Engine configuration file.
-; Godot 4.3 Native Mobile & PC Edition
+; Echoes: Khartoum 00:00 — Godot 4.3 Pro Native Mobile Edition V2 (GL Compatibility)
 
 config_version=5
 
 [application]
 
 config/name="الأصداء: الخرطوم 00:00"
-config/description="لعبة عالم مفتوح ورعب نفسي ثلاثية الأبعاد في الخرطوم الكبرى - إصدار المحرك الأصلي Godot 4"
+config/description="لعبة عالم مفتوح ورعب نفسي ثلاثية الأبعاد في الخرطوم الكبرى - الإصدار الأصلي الاحترافي V2"
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.3", "Mobile")
+config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://assets/icons/icon-512.png"
 
 [autoload]
 
 GameState="*res://scripts/GameState.gd"
 SoundManager="*res://scripts/SoundManager.gd"
+TexLib="*res://scripts/TexLib.gd"
 
 [display]
 
@@ -24,6 +25,10 @@ window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
+
+[gui]
+
+theme/custom_font="res://assets/fonts/arabic_ui.ttf"
 
 [input_devices]
 
@@ -37,10 +42,10 @@ common/physics_ticks_per_second=60
 
 [rendering]
 
-renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=2
-lights_and_shadows/directional_shadow/size=2048
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+anti_aliasing/quality/msaa_3d=0
+lights_and_shadows/directional_shadow/size=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 environment/defaults/default_clear_color=Color(0.02, 0.03, 0.06, 1)

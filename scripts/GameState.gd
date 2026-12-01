@@ -5,18 +5,17 @@ signal toast_requested(msg: String, color: Color)
 signal subtitle_requested(speaker: String, text: String, duration: float)
 signal blackout_triggered(active: bool)
 
-const SAVE_PATH: String = "user://echoes_khartoum_native_v1.json"
+const SAVE_PATH: String = "user://echoes_khartoum_native_v2.json"
 
 var game_started: bool = false
 var is_paused: bool = false
 var quality_mode: String = "high"
 
-# Player Stats
 var hp: float = 100.0
 var max_hp: float = 100.0
 var armor: float = 75.0
 var max_armor: float = 100.0
-var cash: int = 450
+var cash: int = 500
 var kills: int = 0
 var medkits: int = 3
 var grenades: int = 3
@@ -24,17 +23,14 @@ var gold_weapons: bool = false
 var third_person: bool = false
 var flashlight_on: bool = true
 
-# Kushite Time-Shift [00:00]
 var timeshift_energy: float = 100.0
 var timeshift_active: bool = false
 
-# World Time & Atmosphere
 var time_hours: float = 15.5
 var weather_mode: String = "clear"
 var blackout_active: bool = false
 var blackout_timer: float = 0.0
 
-# Vehicle & Cockpit State
 var in_vehicle: bool = false
 var cockpit_mode: bool = false
 var active_vehicle_id: int = -1
@@ -49,20 +45,17 @@ const RADIO_STATIONS: Array[String] = [
 	"104.0 FM • صوت المقرن (غامض)"
 ]
 
-# Per-Vehicle Tuning Dictionary: id -> { "color": Color, "turbo": bool, "ram": bool }
 var vehicle_tunings: Dictionary = {}
 
-# Weapons Inventory
 var current_wpn: String = "akm"
 var wpn_order: Array[String] = ["akm", "mp5", "shotgun", "sniper"]
 var weapons: Dictionary = {
-	"akm":     { "name": "AKM الخرطوم",    "owned": true,  "cost": 0,   "mag": 30, "mag_size": 30, "reserve": 150, "dmg": 34.0, "rate": 0.11, "spread": 0.018, "pellets": 1 },
-	"mp5":     { "name": "MP5 تكتيكي",     "owned": false, "cost": 260, "mag": 35, "mag_size": 35, "reserve": 175, "dmg": 24.0, "rate": 0.075,"spread": 0.024, "pellets": 1 },
-	"shotgun": { "name": "شوتغن قتالي",    "owned": false, "cost": 340, "mag": 8,  "mag_size": 8,  "reserve": 48,  "dmg": 22.0, "rate": 0.65, "spread": 0.065, "pellets": 6 },
-	"sniper":  { "name": "قناصة المقرن",   "owned": false, "cost": 480, "mag": 5,  "mag_size": 5,  "reserve": 30,  "dmg": 135.0,"rate": 0.95, "spread": 0.002, "pellets": 1 }
+	"akm":     { "name": "AKM الخرطوم",    "owned": true,  "cost": 0,   "mag": 30, "mag_size": 30, "reserve": 150, "dmg": 34.0, "rate": 0.11, "spread": 0.016, "pellets": 1 },
+	"mp5":     { "name": "MP5 تكتيكي",     "owned": false, "cost": 260, "mag": 35, "mag_size": 35, "reserve": 175, "dmg": 24.0, "rate": 0.075,"spread": 0.022, "pellets": 1 },
+	"shotgun": { "name": "شوتغن قتالي",    "owned": false, "cost": 340, "mag": 8,  "mag_size": 8,  "reserve": 48,  "dmg": 22.0, "rate": 0.62, "spread": 0.060, "pellets": 6 },
+	"sniper":  { "name": "قناصة المقرن",   "owned": false, "cost": 480, "mag": 5,  "mag_size": 5,  "reserve": 30,  "dmg": 140.0,"rate": 0.90, "spread": 0.002, "pellets": 1 }
 }
 
-# PlayStation Controller Live Cheats Flags
 var cheat_god_mode: bool = false
 var cheat_inf_ammo: bool = false
 var cheat_explosive_ammo: bool = false
@@ -124,9 +117,9 @@ func add_cash(amount: int, reason: String = "") -> void:
 	cash += amount
 	state_changed.emit()
 	if reason != "":
-		toast_requested.emit("%s (+%d CP)" % [reason, amount], Color(0.53, 0.94, 0.67))
+		toast_requested.emit("%s (+%d CP)" % [reason, amount], Color(0.45, 0.96, 0.65))
 
-func notify(msg: String, col: Color = Color(0.98, 0.88, 0.45)) -> void:
+func notify(msg: String, col: Color = Color(0.98, 0.86, 0.40)) -> void:
 	toast_requested.emit(msg, col)
 
 func subtitle(speaker: String, text: String, dur: float = 5.0) -> void:

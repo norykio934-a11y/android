@@ -48,6 +48,8 @@ var in_brake: float = 0.0
 var in_steer: float = 0.0
 
 func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 1 | 4 | 8
 	_setup_specs()
 	_build_collision()
 	_build_sculpted_vehicle()
@@ -55,24 +57,24 @@ func _ready() -> void:
 
 func _setup_specs() -> void:
 	if kind == "gt":
-		base_max_speed = 35.0
-		base_accel = 24.0
+		base_max_speed = 36.0
+		base_accel = 25.0
 	elif kind == "cruiser":
 		base_max_speed = 29.0
-		base_accel = 19.0
+		base_accel = 19.5
 	elif kind == "raksha":
-		base_max_speed = 19.5
-		base_accel = 15.0
+		base_max_speed = 20.0
+		base_accel = 15.5
 	else:
-		base_max_speed = 25.5
-		base_accel = 17.5
+		base_max_speed = 26.0
+		base_accel = 18.0
 
 func _build_collision() -> void:
 	var col: CollisionShape3D = CollisionShape3D.new()
 	var shp: BoxShape3D = BoxShape3D.new()
-	shp.size = Vector3(1.35, 1.4, 2.5) if kind == "raksha" else Vector3(2.05, 1.55, 4.75)
+	shp.size = Vector3(1.32, 1.4, 2.45) if kind == "raksha" else Vector3(2.02, 1.50, 4.70)
 	col.shape = shp
-	col.position = Vector3(0.0, 0.85, 0.0)
+	col.position = Vector3(0.0, 0.80, 0.0)
 	add_child(col)
 
 func _mk_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, cast_shd: bool = true) -> MeshInstance3D:
@@ -86,49 +88,87 @@ func _mk_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, cast_sh
 	parent.add_child(mi)
 	return mi
 
+func _mk_quad(parent: Node3D, pos: Vector3, w: float, h: float, mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(w, h)
+	mi.mesh = qm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
 func _build_sculpted_vehicle() -> void:
 	paint_mat = StandardMaterial3D.new()
 	paint_mat.albedo_color = base_color
-	paint_mat.metallic = 0.72
-	paint_mat.roughness = 0.18
+	paint_mat.metallic = 0.68
+	paint_mat.roughness = 0.16
 
 	glass_mat = StandardMaterial3D.new()
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.albedo_color = Color(0.55, 0.82, 0.96, 0.28)
+	glass_mat.albedo_color = Color(0.55, 0.84, 0.98, 0.28)
 	glass_mat.roughness = 0.08
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	dark_mat = StandardMaterial3D.new()
-	dark_mat.albedo_color = Color(0.09, 0.10, 0.13)
+	dark_mat.albedo_color = Color(0.08, 0.09, 0.12)
 	dark_mat.roughness = 0.78
 
 	chrome_mat = StandardMaterial3D.new()
 	chrome_mat.albedo_color = Color(0.90, 0.93, 0.97)
-	chrome_mat.metallic = 0.94
+	chrome_mat.metallic = 0.92
 	chrome_mat.roughness = 0.14
 
 	leather_mat = StandardMaterial3D.new()
 	leather_mat.albedo_color = Color(0.22, 0.17, 0.14)
 	leather_mat.roughness = 0.82
 
+	var hl_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_headlight_led.png", true, 1.35)
+	var tl_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_taillight_led.png", true, 1.25)
+	var plate_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_plate_sudan.png", false)
+	var shad_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("contact_shadow.png", false, 0.0, true)
+
 	body_pivot = Node3D.new()
 	add_child(body_pivot)
 
+	# Grounded Contact Shadow right under the car (gives instant AAA realism even without dynamic shadows!)
+	var cshad: MeshInstance3D = _mk_quad(self, Vector3(0.0, 0.045, 0.0), 2.3 if kind == "raksha" else 3.2, 3.2 if kind == "raksha" else 5.8, shad_mat, Vector3(-90.0, 0.0, 0.0))
+	cshad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	if kind == "gt":
+		var gr_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_grille_gt.png")
 		_mk_box(body_pivot, Vector3(0, 0.30, 0), Vector3(1.98, 0.14, 4.55), dark_mat)
 		_mk_box(body_pivot, Vector3(0, 0.56, -1.52), Vector3(2.00, 0.44, 1.54), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 0.64, 1.56), Vector3(2.00, 0.56, 1.48), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 1.24, 0.22), Vector3(1.56, 0.08, 1.28), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 1.15, 2.12), Vector3(2.12, 0.08, 0.36), dark_mat)
+		_mk_box(body_pivot, Vector3(0, 0.24, -2.26), Vector3(2.08, 0.08, 0.40), dark_mat)
+		_mk_quad(body_pivot, Vector3(0, 0.42, -2.30), 1.44, 0.24, gr_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.72, 0.60, -2.30), 0.46, 0.18, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0.72, 0.60, -2.30), 0.46, 0.18, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.72, 0.72, 2.31), 0.50, 0.18, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0.72, 0.72, 2.31), 0.50, 0.18, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0, 0.48, 2.31), 0.56, 0.20, plate_mat, Vector3.ZERO)
 		var wf: MeshInstance3D = _mk_box(body_pivot, Vector3(0, 0.98, -0.62), Vector3(1.66, 0.03, 0.78), glass_mat, false)
 		wf.rotation_degrees = Vector3(44.0, 0, 0)
 		_build_doors_and_cockpit(0.97, 0.36, -0.76, 1.50, 0.44, 0.42, -0.42, 1.03, 0.24, -0.66, 0.68)
 		_build_wheels(0.37, 1.02, -1.44, 1.40)
 	elif kind == "cruiser":
+		var gr_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_grille_cruiser.png")
 		_mk_box(body_pivot, Vector3(0, 0.46, 0), Vector3(2.02, 0.16, 4.74), dark_mat)
 		_mk_box(body_pivot, Vector3(0, 0.86, -1.72), Vector3(2.04, 0.72, 1.38), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 0.86, 1.66), Vector3(2.04, 0.72, 1.48), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 1.94, 0.56), Vector3(1.90, 0.10, 3.08), paint_mat)
+		_mk_box(body_pivot, Vector3(0, 0.50, -2.44), Vector3(2.10, 0.28, 0.26), dark_mat)
+		_mk_quad(body_pivot, Vector3(0, 0.92, -2.42), 1.24, 0.46, gr_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.78, 0.96, -2.42), 0.44, 0.22, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0.78, 0.96, -2.42), 0.44, 0.22, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.78, 0.96, 2.41), 0.46, 0.24, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0.78, 0.96, 2.41), 0.46, 0.24, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0, 0.52, -2.58), 0.56, 0.20, plate_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0, 0.54, 2.42), 0.56, 0.20, plate_mat, Vector3.ZERO)
 		var wf: MeshInstance3D = _mk_box(body_pivot, Vector3(0, 1.56, -0.96), Vector3(1.76, 0.82, 0.03), glass_mat, false)
 		wf.rotation_degrees = Vector3(18.0, 0, 0)
 		_build_doors_and_cockpit(0.98, 0.48, -1.04, 1.42, 0.72, 0.68, -0.46, 1.52, 0.02, -0.92, 1.12)
@@ -141,9 +181,12 @@ func _build_sculpted_vehicle() -> void:
 		canopy_mat.albedo_color = Color(0.96, 0.80, 0.12)
 		_mk_box(body_pivot, Vector3(0, 1.84, 0.10), Vector3(1.32, 0.12, 2.02), canopy_mat)
 		_mk_box(body_pivot, Vector3(0, 1.44, -1.12), Vector3(1.14, 0.64, 0.03), glass_mat, false)
+		_mk_quad(body_pivot, Vector3(0, 0.86, -1.35), 0.34, 0.20, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0, 0.56, 1.21), 0.44, 0.16, plate_mat, Vector3.ZERO)
 		_build_doors_and_cockpit(0.0, 0.48, 0.0, 0.0, 0.0, 0.0, 0.0, 1.34, -0.14, -0.76, 0.98)
 		_build_wheels(0.29, 0.66, -1.18, 0.82, true)
 	else:
+		var gr_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_grille_hilux.png")
 		_mk_box(body_pivot, Vector3(0, 0.44, 0), Vector3(1.96, 0.14, 4.86), dark_mat)
 		_mk_box(body_pivot, Vector3(0, 0.82, -1.76), Vector3(1.98, 0.68, 1.42), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 0.82, 0.52), Vector3(1.94, 0.72, 0.12), paint_mat)
@@ -151,6 +194,14 @@ func _build_sculpted_vehicle() -> void:
 		_mk_box(body_pivot, Vector3(-0.91, 0.82, 1.52), Vector3(0.14, 0.68, 1.92), paint_mat)
 		_mk_box(body_pivot, Vector3(0.91, 0.82, 1.52), Vector3(0.14, 0.68, 1.92), paint_mat)
 		_mk_box(body_pivot, Vector3(0, 0.82, 2.44), Vector3(1.96, 0.68, 0.14), paint_mat)
+		_mk_box(body_pivot, Vector3(0, 0.48, -2.50), Vector3(2.04, 0.28, 0.26), dark_mat)
+		_mk_quad(body_pivot, Vector3(0, 0.88, -2.48), 1.18, 0.42, gr_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.76, 0.90, -2.48), 0.42, 0.22, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0.76, 0.90, -2.48), 0.42, 0.22, hl_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(-0.76, 0.86, 2.52), 0.38, 0.24, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0.76, 0.86, 2.52), 0.38, 0.24, tl_mat, Vector3.ZERO)
+		_mk_quad(body_pivot, Vector3(0, 0.48, -2.64), 0.56, 0.20, plate_mat, Vector3(0, 180.0, 0))
+		_mk_quad(body_pivot, Vector3(0, 0.62, 2.52), 0.56, 0.20, plate_mat, Vector3.ZERO)
 		var wf: MeshInstance3D = _mk_box(body_pivot, Vector3(0, 1.50, -0.93), Vector3(1.70, 0.78, 0.03), glass_mat, false)
 		wf.rotation_degrees = Vector3(22.0, 0, 0)
 		_build_doors_and_cockpit(0.96, 0.46, -1.04, 1.48, 0.68, 0.64, -0.44, 1.47, 0.00, -0.92, 1.08)
@@ -158,8 +209,8 @@ func _build_sculpted_vehicle() -> void:
 
 	ram_bumper = Node3D.new()
 	ram_bumper.visible = false
-	_mk_box(ram_bumper, Vector3(0, 0.62, -2.66), Vector3(2.22, 0.54, 0.30), dark_mat)
-	_mk_box(ram_bumper, Vector3(0, 1.02, -2.68), Vector3(2.16, 0.09, 0.09), chrome_mat)
+	_mk_box(ram_bumper, Vector3(0, 0.62, -2.68), Vector3(2.22, 0.54, 0.30), dark_mat)
+	_mk_box(ram_bumper, Vector3(0, 1.02, -2.70), Vector3(2.16, 0.09, 0.09), chrome_mat)
 	body_pivot.add_child(ram_bumper)
 
 	headlight_spot = SpotLight3D.new()
@@ -191,19 +242,12 @@ func _build_doors_and_cockpit(hinge_x: float, sill_y: float, front_z: float, doo
 
 	var cabin_w: float = 1.15 if kind == "raksha" else 1.74
 	_mk_box(body_pivot, Vector3(0, dash_y, dash_z), Vector3(cabin_w, 0.32, 0.42), dark_mat, false)
-	var gauge_mat: StandardMaterial3D = StandardMaterial3D.new()
-	gauge_mat.albedo_color = Color(0.08, 0.65, 0.95)
-	gauge_mat.emission_enabled = true
-	gauge_mat.emission = Color(0.15, 0.78, 1.0)
-	gauge_mat.emission_energy_multiplier = 2.0
-	_mk_box(body_pivot, Vector3(driver_x, dash_y + 0.18, dash_z + 0.20), Vector3(0.44, 0.14, 0.03), gauge_mat, false)
 
-	var radio_mat: StandardMaterial3D = StandardMaterial3D.new()
-	radio_mat.albedo_color = Color(0.95, 0.68, 0.18)
-	radio_mat.emission_enabled = true
-	radio_mat.emission = Color(0.98, 0.72, 0.22)
-	radio_mat.emission_energy_multiplier = 1.6
-	_mk_box(body_pivot, Vector3(0.0, dash_y + 0.14, dash_z + 0.22), Vector3(0.32, 0.18, 0.03), radio_mat, false)
+	var gauge_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_dash_cluster.png", true, 1.35)
+	_mk_quad(body_pivot, Vector3(driver_x, dash_y + 0.18, dash_z + 0.22), 0.48, 0.16, gauge_mat, Vector3.ZERO)
+
+	var radio_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_radio_screen.png", true, 1.25)
+	_mk_quad(body_pivot, Vector3(0.0, dash_y + 0.14, dash_z + 0.22), 0.34, 0.19, radio_mat, Vector3.ZERO)
 
 	steering_wheel = Node3D.new()
 	steering_wheel.position = Vector3(driver_x, dash_y + 0.12, dash_z + 0.34)
@@ -239,6 +283,11 @@ func _build_doors_and_cockpit(hinge_x: float, sill_y: float, front_z: float, doo
 func _build_wheels(rad: float, track_x: float, front_z: float, rear_z: float, is_three: bool = false) -> void:
 	var tire_mat: StandardMaterial3D = StandardMaterial3D.new()
 	tire_mat.albedo_color = Color(0.08, 0.09, 0.11)
+	tire_mat.roughness = 0.90
+	var rim_mat: StandardMaterial3D = TexLib.make_flat_tex_mat("car_rim_alloy.png", false)
+	rim_mat.metallic = 0.85
+	rim_mat.roughness = 0.22
+
 	var coords: Array = []
 	if is_three:
 		coords = [[0.0, front_z, true], [-track_x, rear_z, false], [track_x, rear_z, false]]
@@ -248,17 +297,33 @@ func _build_wheels(rad: float, track_x: float, front_z: float, rear_z: float, is
 	for c in coords:
 		var piv: Node3D = Node3D.new()
 		piv.position = Vector3(float(c[0]), rad, float(c[1]))
+		var spin: Node3D = Node3D.new()
+		piv.add_child(spin)
+
 		var w: MeshInstance3D = MeshInstance3D.new()
 		var cm: CylinderMesh = CylinderMesh.new()
 		cm.top_radius = rad
 		cm.bottom_radius = rad
 		cm.height = 0.30
+		cm.radial_segments = 14
 		w.mesh = cm
 		w.rotation_degrees = Vector3(0, 0, 90.0)
 		w.material_override = tire_mat
-		piv.add_child(w)
+		spin.add_child(w)
+
+		var rim: MeshInstance3D = MeshInstance3D.new()
+		var rm: CylinderMesh = CylinderMesh.new()
+		rm.top_radius = rad * 0.72
+		rm.bottom_radius = rad * 0.72
+		rm.height = 0.32
+		rm.radial_segments = 12
+		rim.mesh = rm
+		rim.rotation_degrees = Vector3(0, 0, 90.0)
+		rim.material_override = rim_mat
+		spin.add_child(rim)
+
 		add_child(piv)
-		wheels.append(w)
+		wheels.append(spin)
 		if bool(c[2]):
 			front_steers.append(piv)
 
@@ -356,7 +421,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y = -9.8 if not is_on_floor() else 0.0
 	move_and_slide()
 
-	if get_slide_collision_count() > 0 and absf(speed) > 8.0:
+	if get_slide_collision_count() > 0 and absf(speed) > 8.5:
 		SoundManager.play_sfx("crash", -4.0)
 		speed *= 0.45
 
