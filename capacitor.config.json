@@ -1,0 +1,12 @@
+{
+  "appId": "com.sudan.echoes.khartoum0000",
+  "appName": "الأصداء: الخرطوم 00:00",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#05070e"
+  }
+}

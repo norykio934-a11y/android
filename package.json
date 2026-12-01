@@ -1,0 +1,19 @@
+{
+  "name": "echoes-khartoum-0000",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "الأصداء: الخرطوم 00:00 — لعبة بقاء وأكشن 3D واقعية في شوارع الخرطوم",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "three": "^0.169.0",
+    "peerjs": "^1.5.4"
+  },
+  "devDependencies": {
+    "vite": "^5.4.8"
+  }
+}
