@@ -18,31 +18,36 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK & Build Tools
-        uses: android-actions/setup-android@v3
-
-      - name: Ensure Android Build Tools 34 Installed
+      - name: Verify Pre-installed Android SDK
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "build-tools;34.0.0" "platform-tools" >/dev/null
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "Using Android SDK at: ${SDK_DIR}"
+          ls -la "${SDK_DIR}/build-tools"
 
       - name: Download Godot 4.3 & Export Templates
         run: |
           GODOT_VER="4.3-stable"
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
+          curl -fSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
+          unzip -oq godot.zip
           sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
           sudo chmod +x /usr/local/bin/godot
+          rm -f godot.zip
 
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
-          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz"
+          curl -fSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
+          unzip -oq templates.tpz
           mv templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          rm -rf templates templates.tpz
 
-      - name: Generate Signing Keystores & Configure Godot Editor Settings
+      - name: Generate Signing Keystores & Configure Godot
         run: |
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          keytool -genkey -v -keystore release.keystore -storepass echoes2026 -alias echoeskey -keypass echoes2026 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Echoes Khartoum,O=SudanDev,C=SD"
+          rm -f debug.keystore release.keystore
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v -keystore release.keystore -storepass echoes2026 -alias echoeskey -keypass echoes2026 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Echoes Khartoum,O=SudanDev,C=SD"
+
+          sed -i "s|keystore/release=\"release.keystore\"|keystore/release=\"$(pwd)/release.keystore\"|g" export_presets.cfg
+
           mkdir -p ~/.config/godot
           cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
           [gd_resource type="EditorSettings" format=3]
@@ -58,8 +63,9 @@ jobs:
       - name: Import Project & Export Native Release Android APK
         run: |
           mkdir -p build
-          godot --headless --import --quit
+          godot --headless --import --quit || true
           godot --headless --export-release "Android" "build/Echoes-Khartoum-0000-v1.apk"
+          ls -lh build/Echoes-Khartoum-0000-v1.apk
 
       - name: Upload Ready-to-Install Android APK
         uses: actions/upload-artifact@v4
