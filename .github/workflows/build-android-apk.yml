@@ -18,12 +18,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Verify Pre-installed Android SDK
+      - name: Locate Android SDK & Build Tools
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT_DIR=$(ls -d "${SDK_DIR}"/build-tools/* | sort -V | tail -n 1)
           echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
-          echo "Using Android SDK at: ${SDK_DIR}"
-          ls -la "${SDK_DIR}/build-tools"
+          echo "BT_DIR=${BT_DIR}" >> "$GITHUB_ENV"
+          echo "Using SDK: ${SDK_DIR} | Build-Tools: ${BT_DIR}"
 
       - name: Download Godot 4.3 & Export Templates
         run: |
@@ -40,34 +41,46 @@ jobs:
           mv templates/* ~/.local/share/godot/export_templates/4.3.stable/
           rm -rf templates templates.tpz
 
-      - name: Generate Signing Keystores & Configure Godot
+      - name: Enable Universal 32/64-bit & Export Raw APK
         run: |
-          rm -f debug.keystore release.keystore
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          keytool -genkeypair -v -keystore release.keystore -storepass echoes2026 -alias echoeskey -keypass echoes2026 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Echoes Khartoum,O=SudanDev,C=SD"
+          sed -i 's|architectures/armeabi-v7a=false|architectures/armeabi-v7a=true|g' export_presets.cfg
+          sed -i 's|architectures/arm64-v8a=false|architectures/arm64-v8a=true|g' export_presets.cfg
+          sed -i 's|package/signed=true|package/signed=false|g' export_presets.cfg
 
-          sed -i "s|keystore/release=\"release.keystore\"|keystore/release=\"$(pwd)/release.keystore\"|g" export_presets.cfg
-
-          mkdir -p ~/.config/godot
-          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "${ANDROID_HOME}"
-          export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/debug_keystore = "$(pwd)/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
-
-      - name: Import Project & Export Native Release Android APK
-        run: |
           mkdir -p build
           godot --headless --import --quit || true
-          godot --headless --export-release "Android" "build/Echoes-Khartoum-0000-v1.apk"
-          ls -lh build/Echoes-Khartoum-0000-v1.apk
+          godot --headless --export-release "Android" "build/raw.apk"
 
-      - name: Upload Ready-to-Install Android APK
+      - name: Zipalign, Official V1+V2+V3 Sign & Verify APK
+        run: |
+          rm -f release.keystore build/aligned.apk build/Echoes-Khartoum-0000-v1.apk
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -storepass echoes2026 \
+            -alias echoeskey \
+            -keypass echoes2026 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Echoes Khartoum,O=SudanDev,C=SD"
+
+          zip -d build/raw.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/MANIFEST.MF" || true
+          "${BT_DIR}/zipalign" -p -f 4 "build/raw.apk" "build/aligned.apk"
+
+          "${BT_DIR}/apksigner" sign \
+            --ks release.keystore \
+            --ks-key-alias echoeskey \
+            --ks-pass pass:echoes2026 \
+            --key-pass pass:echoes2026 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "build/Echoes-Khartoum-0000-v1.apk" \
+            "build/aligned.apk"
+
+          "${BT_DIR}/apksigner" verify --verbose "build/Echoes-Khartoum-0000-v1.apk"
+          "${BT_DIR}/aapt2" dump badging "build/Echoes-Khartoum-0000-v1.apk" | head -n 15
+          ls -lh "build/Echoes-Khartoum-0000-v1.apk"
+
+      - name: Upload Verified Installable Android APK
         uses: actions/upload-artifact@v4
         with:
           name: Echoes-Khartoum-0000-Android-APK
