@@ -1,0 +1,31 @@
+{
+  "name": "الأصداء: الخرطوم 00:00",
+  "short_name": "الأصداء 3D",
+  "description": "لعبة بقاء وأكشن 3D واقعية في شوارع الخرطوم — شارع النيل، السوق العربي، برج الفاتح، وكبري توتي",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#04060d",
+  "theme_color": "#04060d",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": [
+    "games",
+    "action"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

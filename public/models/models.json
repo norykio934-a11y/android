@@ -1,0 +1,15 @@
+{
+  "kush_relic": "/models/kush_relic.glb",
+  "slots": {
+    "sky_hdr": "",
+    "hilux": "",
+    "raksha": "",
+    "akm": "",
+    "shotgun": "",
+    "sniper": "",
+    "survivor": "",
+    "monster": "",
+    "boss": ""
+  },
+  "instructions": "لتفعيل أي مجسم واقعي: ضع الملف داخل مجلد public/models/ ثم اكتب مساره في الحقل المناسب أعلاه (مثلاً \"/models/hilux.glb\") وارفع على Vercel — راجع ملف MODELS_GUIDE.md."
+}
