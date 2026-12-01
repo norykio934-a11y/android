@@ -1,4 +1,4 @@
-name: Build Native Android APK (Godot 4.3)
+name: Build Native Android APK (Godot 4.3 V2)
 
 on:
   push:
@@ -25,6 +25,16 @@ jobs:
           echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
           echo "BT_DIR=${BT_DIR}" >> "$GITHUB_ENV"
           echo "Using SDK: ${SDK_DIR} | Build-Tools: ${BT_DIR}"
+
+      - name: Upgrade Arabic UI Font to Cairo Bold (if reachable)
+        run: |
+          if curl -fSL --max-time 20 -o /tmp/cairo.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/static/Cairo-Bold.ttf"; then
+            SZ=$(stat -c%s /tmp/cairo.ttf 2>/dev/null || echo 0)
+            if [ "$SZ" -gt 60000 ]; then
+              cp /tmp/cairo.ttf assets/fonts/arabic_ui.ttf
+              echo "Upgraded Arabic UI font to Cairo-Bold (${SZ} bytes)"
+            fi
+          fi
 
       - name: Download Godot 4.3 & Export Templates
         run: |
@@ -111,7 +121,7 @@ jobs:
           godot --headless --export-release "Android" "build/raw.apk"
 
           if "${BT_DIR}/apksigner" verify --verbose "build/raw.apk"; then
-            cp "build/raw.apk" "build/Echoes-Khartoum-0000-v1.apk"
+            cp "build/raw.apk" "build/Echoes-Khartoum-0000-v2.apk"
           else
             echo "Re-aligning and signing with official apksigner (V1+V2+V3)..."
             zip -d "build/raw.apk" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/MANIFEST.MF" || true
@@ -124,17 +134,18 @@ jobs:
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --v3-signing-enabled true \
-              --out "build/Echoes-Khartoum-0000-v1.apk" \
+              --out "build/Echoes-Khartoum-0000-v2.apk" \
               "build/aligned.apk"
-            "${BT_DIR}/apksigner" verify --verbose "build/Echoes-Khartoum-0000-v1.apk"
+            "${BT_DIR}/apksigner" verify --verbose "build/Echoes-Khartoum-0000-v2.apk"
           fi
 
-          "${BT_DIR}/aapt2" dump badging "build/Echoes-Khartoum-0000-v1.apk" | grep -E "package:|sdkVersion|targetSdkVersion|native-code|application-label" || true
-          ls -lh "build/Echoes-Khartoum-0000-v1.apk"
+          "${BT_DIR}/aapt2" dump badging "build/Echoes-Khartoum-0000-v2.apk" | grep -E "package:|sdkVersion|targetSdkVersion|native-code|application-label" || true
+          ls -lh "build/Echoes-Khartoum-0000-v2.apk"
           rm -f debug.keystore release.keystore
 
-      - name: Upload Verified Installable Android APK
+      - name: Upload Verified Installable Android APK (V2)
         uses: actions/upload-artifact@v4
         with:
-          name: Echoes-Khartoum-0000-Android-APK
-          path: build/Echoes-Khartoum-0000-v1.apk
+          name: Echoes-Khartoum-0000-Android-APK-V2
+          path: build/Echoes-Khartoum-0000-v2.apk
+
