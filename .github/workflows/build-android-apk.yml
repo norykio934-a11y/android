@@ -1,0 +1,68 @@
+name: Build Native Android APK (Godot 4.3)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK & Build Tools
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure Android Build Tools 34 Installed
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "build-tools;34.0.0" "platform-tools" >/dev/null
+
+      - name: Download Godot 4.3 & Export Templates
+        run: |
+          GODOT_VER="4.3-stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
+          sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz"
+          mv templates/* ~/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Generate Signing Keystores & Configure Godot Editor Settings
+        run: |
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkey -v -keystore release.keystore -storepass echoes2026 -alias echoeskey -keypass echoes2026 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Echoes Khartoum,O=SudanDev,C=SD"
+          mkdir -p ~/.config/godot
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "$(pwd)/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import Project & Export Native Release Android APK
+        run: |
+          mkdir -p build
+          godot --headless --import --quit
+          godot --headless --export-release "Android" "build/Echoes-Khartoum-0000-v1.apk"
+
+      - name: Upload Ready-to-Install Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echoes-Khartoum-0000-Android-APK
+          path: build/Echoes-Khartoum-0000-v1.apk
